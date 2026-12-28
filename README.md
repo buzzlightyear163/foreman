@@ -6,6 +6,7 @@
 - `engine/schema.sql` rules in Postgres: tasks, proof checks, rounds, limits.
 - `engine/api.mjs`, `engine/index.ts` Supabase function: wallet login, holder checks via Helius, settlement.
 - `engine/miner.c` the SHA-256 miner, built to WebAssembly.
+- `art/` the 3D world (Blender script), `brand/` the X graphics.
 - `test/` `node test/server.mjs` runs the cheating tests against a real Postgres.
 
 At launch: set `ca` and `x` in `web/config.js`, and `foreman_mint` in `fm.config`.

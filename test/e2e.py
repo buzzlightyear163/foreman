@@ -12,8 +12,8 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); P=[]
     for i,o in enumerate([dict(viewport={'width':1440,'height':900}),pw.devices['iPhone 13']]):
         c=b.new_context(**{k:v for k,v in o.items() if k!='default_browser_type'}); c.add_init_script(W); p=c.new_page(); p.on('pageerror',lambda e:print('ERR',e)); p.on('console',lambda m:m.type=='error' and 'status of' not in m.text and print('CON',m.text[:200])); P.append(p)
-    a,m=P; a.goto(U+'/'); a.fill('.ca input','not a coin'); a.click('.ca .btn'); ok('bad CA gets a clear message','contract address' in a.inner_text('[data-msg]'))
-    a.fill('.ca input','https://pump.fun/coin/'+M); a.click('.ca .btn'); a.wait_for_url('**/m/'+M); a.wait_for_selector('#open:visible'); a.screenshot(path='/tmp/new.png')
+    a,m=P; a.goto(U+'/'); a.fill('.ca input','not a coin'); a.click('.ca .b'); ok('bad CA gets a clear message','contract address' in a.inner_text('[data-msg]'))
+    a.fill('.ca input','https://pump.fun/coin/'+M); a.click('.ca .b'); a.wait_for_url('**/m/'+M); a.wait_for_selector('#open:visible'); a.screenshot(path='/tmp/new.png')
     a.click('#open'); a.click('.wal'); a.wait_for_selector('#live:visible'); ok('mine opened from a pasted pump.fun link',a.inner_text('#sym')=='$TEST',a.inner_text('#sym')); ok('one message signed, no transaction',a.evaluate('__msgs.length')==1 and 'not a transaction' in a.evaluate('__msgs[0]'))
     a.click('#go'); a.wait_for_timeout(1500); ok('no coins: refused with reason','less than $20' in a.inner_text('#hint'),a.inner_text('#hint'))
     hold(a.evaluate('__a'),300000*10**6); m.goto(U+'/m/'+M); m.wait_for_selector('#live:visible'); m.evaluate('__w'); hold(m.evaluate('__a'),900000*10**6)
@@ -28,4 +28,4 @@ with sync_playwright() as pw:
         a.wait_for_timeout(1000); B=rpc('fm_board',{'p_mint':M}); L={x['n']:x for x in B['last']}
         if r1 in L: break
     ok('seller dropped, holder counted',L.get(r1,{}).get('miners')==1,B['last']); m.wait_for_timeout(1000); m.reload(); m.wait_for_timeout(1500); ok('seller sees why','balance dropped' in m.inner_text('#mine'),m.inner_text('#mine'))
-    a.click('#stop'); a.wait_for_timeout(500); ok('stop works',a.evaluate("document.querySelector('#mhs').textContent")=='0.0'); a.goto(U+'/'); a.wait_for_selector('a.row'); ok('mine is on the front page',a.inner_text('a.row strong')=='$TEST'); a.screenshot(path='/tmp/home.png'); a.screenshot(path='/tmp/homef.png',full_page=True)
+    a.click('#stop'); a.wait_for_timeout(500); ok('stop works',a.evaluate("document.querySelector('#mhs').textContent")=='0.0'); a.goto(U+'/'); a.wait_for_selector("a.card"); ok('mine is on the front page',a.inner_text('a.card strong')=='$TEST'); a.screenshot(path='/tmp/home.png'); a.screenshot(path='/tmp/homef.png',full_page=True)

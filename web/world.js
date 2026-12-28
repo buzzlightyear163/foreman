@@ -6,3 +6,6 @@ export class World{
   run(v){ this.on=v; if(this.live||this.calm) return; this.live=true; let l=performance.now(); const k=t=>{ const d=Math.min(.05,(t-l)/1000); l=t; this.v+=((this.on?14:0)-this.v)*Math.min(1,d*2.5); const o=Math.floor(this.f); this.f+=this.v*d;
     if(!this.on&&this.v<4){ if(Math.floor(this.f)%this.n===0||this.v<.05){ this.f=0; this.v=0; this.live=false; return this.draw() } this.v=Math.max(this.v,4) } if(Math.floor(this.f)!==o) this.draw(); requestAnimationFrame(k) }; requestAnimationFrame(k) }
 }
+
+// A coin's own mine: the coin face is the token's picture, hung on the crane.
+export class Pit{ constructor(p){ this.p=p } dig(){} run(v){ this.on=v } proof(){ const e=document.createElement('b'); e.className='plus'; e.textContent='+1 proof'; this.p.append(e); setTimeout(()=>e.remove(),1300) } }

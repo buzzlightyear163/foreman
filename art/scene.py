@@ -10,7 +10,7 @@ def mat(h,r=.55,coat=0,em=0):
     m=bpy.data.materials.new(h); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=lin(h); b.inputs['Roughness'].default_value=r; b.inputs['Coat Weight'].default_value=coat; b.inputs['Coat Roughness'].default_value=.08; b.inputs['Specular IOR Level'].default_value=.3
     if em: b.inputs['Emission Color'].default_value=lin(h); b.inputs['Emission Strength'].default_value=em
     M[k]=m; return m
-BASE=A.get('base','#FFC20A'); G=mat(BASE,.8); WHT=mat('#FFFFFF',.35,.5); BLK=mat('#17130A',.4,.4); GRY=mat('#4A4438',.5)
+BASE=A.get('base','#FFC20A'); G=mat(A.get('bg',BASE),.8); WHT=mat('#FFFFFF',.35,.5); BLK=mat('#17130A',.4,.4); GRY=mat('#4A4438',.5)
 def fin(o,m,par=None,bev=0,seg=3):
     o.data.materials.append(m)
     if bev: b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=seg; b.limit_method='ANGLE'
@@ -41,12 +41,14 @@ def slab(polys,z0,z1,m,bev=.05,par=None,loc=(0,0,0),rot=(0,0,0)):
     o=bpy.data.objects.new('c',c); S.collection.objects.link(o); o.location=(loc[0],loc[1],loc[2]+z0+h); o.rotation_euler=rot; c.materials.append(m); o.parent=par; return o
 # ---------- the field: one pit per coin ----------
 SX,SY=10.5,9.6; LV=5; ST=.62
-pits=[(i*SX+(SX/2 if j%2 else 0),j*SY) for j in range(0,int(A.get('rows',4))) for i in range(-6,7)]
+MODE=A.get('mode','field'); FIELD=MODE in('field','mine','banner','card')
+pits=[] if not FIELD else [(0,0)] if MODE=='card' else [(i*SX+(SX/2 if j%2 else 0),j*SY) for j in range(0,int(A.get('rows',4))) for i in range(-6,7)]
+if MODE=='banner': pits=[(x,y) for x,y in pits if x>3-y*.12]
 for l in range(LV): slab([[(-90,-30),(90,-30),(90,110),(-90,110)]]+[rr(x,y,3.7-l*.52,3.3-l*.47,.55) for x,y in pits],-(l+1)*ST,-l*ST,G,.06)
 slab([[(-90,-30),(90,-30),(90,110),(-90,110)]],-(LV+1)*ST,-LV*ST,G,.05)
 def star(n,R,r,o=90): return [((R if i%2==0 else r)*math.cos(math.radians(o+180*i/n)),(R if i%2==0 else r)*math.sin(math.radians(o+180*i/n))) for i in range(2*n)]
 def circ(R,n=64,a0=0,a1=360): return [(R*math.cos(math.radians(a0+(a1-a0)*i/n)),R*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+(a1-a0<360))]
-sym={'bolt':[[(.12,.95),(-.6,-.12),(-.08,-.12),(-.2,-.95),(.6,.18),(.08,.18)]],'star':[star(5,.95,.42)],'ring':[circ(.85),circ(.42)],'tri':[star(3,.95,.475)],'plus':[[(-.28,.85),(.28,.85),(.28,.28),(.85,.28),(.85,-.28),(.28,-.28),(.28,-.85),(-.28,-.85),(-.28,-.28),(-.85,-.28),(-.85,.28),(-.28,.28)]],'dia':[[(0,.95),(.68,0),(0,-.95),(-.68,0)]],'bars':[[(-.8,-.7),(-.35,-.7),(-.35,.1),(-.8,.1)],[(-.22,-.7),(.22,-.7),(.22,.5),(-.22,.5)],[(.35,-.7),(.8,-.7),(.8,.9),(.35,.9)]],'hat':[[(x*.74,y*.74-.12) for x,y in circ(1,40,0,180)],[(-1,-.42),(1,-.42),(1,-.2),(-1,-.2)]]}
+sym={'none':[],'bolt':[[(.12,.95),(-.6,-.12),(-.08,-.12),(-.2,-.95),(.6,.18),(.08,.18)]],'star':[star(5,.95,.42)],'ring':[circ(.85),circ(.42)],'tri':[star(3,.95,.475)],'plus':[[(-.28,.85),(.28,.85),(.28,.28),(.85,.28),(.85,-.28),(.28,-.28),(.28,-.85),(-.28,-.85),(-.28,-.28),(-.85,-.28),(-.85,.28),(-.28,.28)]],'dia':[[(0,.95),(.68,0),(0,-.95),(-.68,0)]],'bars':[[(-.8,-.7),(-.35,-.7),(-.35,.1),(-.8,.1)],[(-.22,-.7),(.22,-.7),(.22,.5),(-.22,.5)],[(.35,-.7),(.8,-.7),(.8,.9),(.35,.9)]],'hat':[[(x*.74,y*.74-.12) for x,y in circ(1,40,0,180)],[(-1,-.42),(1,-.42),(1,-.2),(-1,-.2)]]}
 def coin(x,y,z,R,col,s,rz,ink,lift=0,name=None):
     e=empty(x,y,z,(0,0,rz)); 
     if name: e.name=name
@@ -63,15 +65,18 @@ def crane(x,y,h,top):
     for sy in (-.28,.28): box(x,y+sy,h,9.1,.2,.42,WHT)
     box(x,y,h+.12,1.3,.95,.62,BLK,bev=.08); cyl(x,y,(h+top)/2,.045,h-top,BLK,bev=0,v=12); box(x,y,top+.08,.5,.34,.34,BLK,bev=.08)
 cols=['#FF2E7E','#2457FF','#FFFFFF','#8A2BFF','#FF4B1F','#00B36B','#17130A','#13B9E6']; ss=['bolt','star','tri','plus','dia','bars','ring']; k=0
-MAIN=pits[6]; FLO=-LV*ST
+MAIN=pits[0] if MODE=='card' else pits[6] if MODE in('field','mine') else None; FLO=-LV*ST
 for n,(x,y) in enumerate(pits):
-    if (x,y)==MAIN: coin(x,y,.55,2.5,'#FFFFFF','hat',.18,BLK,name='maincoin'); crane(x,y,5.0,3.05); continue
+    if (x,y)==MAIN and MODE in('mine','card'):
+        CC=(float(A.get('cx',1.0)),float(A.get('cy',-25.5)),float(A.get('cz',14.5))); e=coin(x,y,.55,2.5,'#FFFFFF','none',0,BLK,name='maincoin'); d=Vector(CC)-Vector((x,y,.55)); e.rotation_euler=(math.atan2(d.z,math.hypot(d.x,d.y)) *-1,0,math.atan2(d.x,-d.y)); crane(x,y,5.0,3.0); continue
+    if (x,y)==MAIN and MODE=='banner': pass
+    elif (x,y)==MAIN: coin(x,y,.55,2.5,'#FFFFFF','hat',.18,BLK,name='maincoin'); crane(x,y,5.0,3.05); continue
     if y>48 and abs(x)>42: continue
     c=cols[(n*3+n//13*4)%8]; s=ss[(n*4+n//13*2)%7]; z=[-1.35,-.2,.5,-1.0][(n*7)%4]; coin(x,y,z,1.75+.25*((n*5)%3)/2,c,s,[.35,-.3,.1,-.5,.5][n%5],mat('#17130A',.4) if c=='#FFFFFF' else WHT)
     crane(x,y,4.0,z+1.9)
 # rubble, one mesh
 vs=[];fs=[]
-for i in range(700):
+for i in range(700 if pits and MODE!='card' else 60 if pits else 0):
     x,y=random.choice(pits); a=random.random()*math.tau; q=random.choice((0,0,1,2,5)); z=random.uniform(.1,.34)
     if q==0: px,py,pz=x+math.cos(a)*random.uniform(4.1,5),y+math.sin(a)*random.uniform(3.7,4.5),0
     elif q==5: px,py,pz=x+math.cos(a)*random.uniform(.4,1.2),y+math.sin(a)*random.uniform(.4,1.0),FLO
@@ -90,7 +95,9 @@ def truck(x,y,rz,s=1,load=True,name=None):
     if load:
         for i in range(16): t=random.uniform(.24,.46); box(-.42+random.uniform(-.65,.6),random.uniform(-.42,.42),1.55+random.uniform(0,.24),t,t,t,G,e,.03,(random.random(),random.random(),random.random()))
     return e
-truck(25,-4.5,3.1,1.05); truck(31,4.8,0,1); truck(-31,4.7,3.1,1); truck(33,14.2,3.1,1); truck(-33,14.3,0,1); truck(-5.4,-4.7,.0,1.05); truck(-14.5,-4.55,.05,1.05); truck(-10.7,4.8,3.14,1); truck(3.4,4.9,0,1); truck(15.5,4.7,3.1,1); truck(-2,14.3,0,1); truck(13,14.2,0,1); truck(-19,14.3,3.1,1); truck(22,14.4,0,1); truck(-8,24,0,1)
+if MODE=='banner': truck(10.7,4.8,3.14,1.05); truck(18,-4.6,0,1.05); truck(5,14.3,0,1); truck(16,14.3,3.1,1)
+if MODE in('field','mine'):
+    truck(25,-4.5,3.1,1.05); truck(31,4.8,0,1); truck(-31,4.7,3.1,1); truck(33,14.2,3.1,1); truck(-33,14.3,0,1); truck(-5.4,-4.7,.0,1.05); truck(-14.5,-4.55,.05,1.05); truck(-10.7,4.8,3.14,1); truck(3.4,4.9,0,1); truck(15.5,4.7,3.1,1); truck(-2,14.3,0,1); truck(13,14.2,0,1); truck(-19,14.3,3.1,1); truck(22,14.4,0,1); truck(-8,24,0,1)
 # ---------- the foreman ----------
 def foreman(x,y,s,rz):
     e=empty(x,y,0,(0,0,rz),s)
@@ -105,13 +112,31 @@ def foreman(x,y,s,rz):
     box(.72,-.2,1.42,.3,.32,.62,BLK,e,.13,(.7,-.1,0)); box(.66,-.62,1.32,.27,.62,.27,BLK,e,.11,(.25,0,.35)); sph(.52,-.88,1.42,(.16,.16,.16),WHT,e)
     box(.3,-.98,1.56,.62,.07,.8,WHT,e,.03,(-.35,0,.12)); box(.3,-1.02,1.93,.26,.07,.1,BLK,e,.02,(-.35,0,.12))
     for i in range(4): box(.3,-1.03+.03*i,1.75-.12*i,.42,.02,.045,GRY,e,.0,(-.35,0,.12))
-foreman(float(A.get('fx',6.7)),float(A.get('fy',-6.6)),float(A.get('fs',1.55)),-.32)
+if MODE in('field','mine'): foreman(float(A.get('fx',6.7)),float(A.get('fy',-6.6)),float(A.get('fs',1.55)),-.32)
+if MODE=='pfp':
+    foreman(0,0,1,-.34); box(0,9,10,80,.2,60,G,bev=0)
+if MODE=='pot':
+    e=empty(-1.6,0,0); prof=[(0,.12),(1.5,.12),(2.0,.5),(2.35,1.3),(2.3,2.2),(2.1,2.7),(2.3,2.95),(2.3,3.12),(2.0,3.12),(1.85,2.8),(1.95,2.0),(0,1.9)]
+    c=bpy.data.meshes.new('p'); N=96; c.from_pydata([(r*math.cos(2*math.pi*k/N),r*math.sin(2*math.pi*k/N),z) for r,z in prof for k in range(N)],[],[(a*N+k,a*N+(k+1)%N,(a+1)*N+(k+1)%N,(a+1)*N+k) for a in range(len(prof)-1) for k in range(N)]); o=bpy.data.objects.new('p',c); S.collection.objects.link(o); c.materials.append(BLK); o.parent=e
+    for q in c.polygons: q.use_smooth=True
+    u=o.modifiers.new('s','SUBSURF'); u.levels=2; u.render_levels=2
+    for a in range(3): cyl(-1.6+1.6*math.cos(a*2.09+.5),1.6*math.sin(a*2.09+.5),.12,.26,.5,WHT)
+    for i in range(110):
+        r=random.uniform(0,1.75); a=random.random()*math.tau; t=random.uniform(.3,.55); box(-1.6+r*math.cos(a),r*math.sin(a),2.75+(1.75-r)*.55*random.random(),t,t,t,G,bev=.04,rot=(random.random()*3,random.random()*3,random.random()*3))
+    for i,(x,y,z,c1,s1,rz) in enumerate([(-2.5,-1.0,3.55,'#FF2E7E','star',.3),(-1.2,-.6,4.05,'#2457FF','bolt',-.25),(-.4,-1.1,3.45,'#FFFFFF','plus',-.5)]): coin(x,y,z,.78,c1,s1,rz,BLK if c1=='#FFFFFF' else WHT)
+    foreman(3.0,-.9,1.3,-.55); truck(-7.0,-.4,.1,1.3); 
+    for i in range(26): t=random.uniform(.12,.4); a=random.random()*math.tau; box(-1.6+2.9*math.cos(a)*random.uniform(1,1.4),-.4+2.3*math.sin(a)*random.uniform(1,1.3),t/2,t,t,t,G,bev=.03,rot=(0,0,a))
 # ---------- light, camera ----------
 def sun(rot,e,ang,col):
     l=bpy.data.lights.new('s','SUN'); l.energy=e; l.angle=ang; l.color=lin(col)[:3]; o=bpy.data.objects.new('s',l); o.rotation_euler=rot; S.collection.objects.link(o)
 sun((math.radians(48),math.radians(8),math.radians(-52)),3.1,.09,'#FFF6E4')
 w=bpy.data.worlds.new('w'); S.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=lin(A.get('sky','#FFD873')); w.node_tree.nodes['Background'].inputs[1].default_value=.72
 cam=bpy.data.cameras.new('c'); cam.lens=float(A.get('lens',46)); co=bpy.data.objects.new('c',cam); S.collection.objects.link(co); co.location=(float(A.get('cx',1.0)),float(A.get('cy',-25.5)),float(A.get('cz',14.5))); t=Vector((float(A.get('tx',1.0)),float(A.get('ty',4)),float(A.get('tz',1.2)))); co.rotation_euler=(t-co.location).to_track_quat('-Z','Y').to_euler(); S.camera=co; cam.shift_y=float(A.get('shift',.13))
+
+if MODE in('mine','card'):
+    from bpy_extras.object_utils import world_to_camera_view as wc
+    S.render.resolution_x=W; S.render.resolution_y=H; bpy.context.view_layer.update(); e=bpy.data.objects['maincoin']; P=[wc(S,co,e.matrix_world@Vector((2.5*.79*math.cos(k/16*math.pi),-.375,2.5*.79*math.sin(k/16*math.pi)))) for k in range(32)]
+    print('FACE',[round(v*100,2) for v in (min(q.x for q in P),1-max(q.y for q in P),max(q.x for q in P)-min(q.x for q in P),max(q.y for q in P)-min(q.y for q in P))],flush=True)
 S.render.engine='CYCLES'; C=S.cycles; C.samples=SPP; C.use_adaptive_sampling=True; C.adaptive_threshold=.03; C.use_denoising=True; C.denoiser='OPENIMAGEDENOISE'; C.max_bounces=5; C.diffuse_bounces=3
 S.render.resolution_x=W; S.render.resolution_y=H; S.render.film_transparent=False; S.view_settings.view_transform='Standard'; S.render.image_settings.file_format='PNG'; S.render.threads_mode='AUTO'
 if 'spin' in A:
