@@ -1,0 +1,1 @@
+import {frame,rig} from '/ui.js';import {World} from '/world.js';frame();rig(null,{start:'Start a practice shift',off:'Try it now, no wallet needed. Practice proofs don\'t count toward a pot.',on:'Practice only. Paste a coin you hold to mine for real.'},new World(document.getElementById('cv'),'/art/coin.jpg'));
