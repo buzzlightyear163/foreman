@@ -5,7 +5,7 @@ insert into fm.config values ('secret', md5(gen_random_uuid()::text)||md5(gen_ra
 create table fm.hits(wallet text, minute bigint, k int not null default 1, primary key(wallet,minute));
 create table fm.sessions(hash bytea primary key, wallet text not null, exp timestamptz not null);
 create table fm.login_used(nonce text primary key, at timestamptz not null default now());
-create table fm.mines(mint text primary key, symbol text, name text, image text, decimals int not null default 6, opened_by text, opened_at timestamptz not null default now(), pot_address text, pot_lamports bigint, pot_at timestamptz);
+create table fm.mines(mint text primary key, symbol text, name text, image text, decimals int not null default 6, opened_by text, opened_at timestamptz not null default now(), pot_address text, pot_lamports bigint, pot_at timestamptz, hidden boolean not null default false);
 create table fm.rounds(mint text references fm.mines, n bigint, need numeric not null, price numeric not null, settled_at timestamptz, miners int, shares int, primary key(mint,n));
 create table fm.entries(mint text, n bigint, wallet text, start_amt numeric not null, start_fm numeric not null default 0, accounts text[] not null, fm_accounts text[] not null default '{}',
   cap int not null, nonces text[] not null default '{}', proofs int not null default 0, last_at timestamptz, end_amt numeric, status text not null default 'open', shares int not null default 0,
@@ -123,7 +123,7 @@ create function public.fm_me(p_token text,p_mint text) returns jsonb language sq
 create function public.fm_mines() returns jsonb language sql volatile security definer set search_path='' as $$
   select coalesce(jsonb_agg(t order by t.miners desc,t.opened_at),'[]') from (select m.mint,m.symbol,m.name,m.image,m.opened_at,m.pot_lamports pot,
     (select coalesce(sum(e.proofs),0) from fm.entries e where e.mint=m.mint and e.n=fm.cur()) proofs,
-    (select count(*) from fm.entries e where e.mint=m.mint and e.n=fm.cur() and proofs>0) miners from fm.mines m order by 8 desc,m.opened_at limit 200) t $$;
+    (select count(*) from fm.entries e where e.mint=m.mint and e.n=fm.cur() and proofs>0) miners from fm.mines m where not m.hidden order by 8 desc,m.opened_at limit 200) t $$;
 do $$ declare f text; begin
   if not exists(select 1 from pg_roles where rolname='anon') then create role anon; end if;
   if not exists(select 1 from pg_roles where rolname='authenticated') then create role authenticated; end if;
