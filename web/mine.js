@@ -1,8 +1,8 @@
-import {$,el,sql,engine,short,caFrom,say,session,signOut,connect,ERR} from './core.js'; import {frame,rig,face,sol,copy} from './ui.js'; import {Pit} from './world.js';
+import {$,el,sql,engine,short,caFrom,say,session,signOut,connect,ERR} from './core.js'; import {frame,rig,face,sol,copy} from './ui.js'; import {World} from './world.js';
 const mint=caFrom(location.pathname.split('/m/')[1]||new URLSearchParams(location.search).get('ca')||''); if(!mint) location.replace('/');
 frame(); $('#copy').textContent='Copy CA '+short(mint); $('#copy').onclick=()=>copy(mint,$('#copy'));
 let busy=false,B=null,skew=0,S=null;
-const setup=()=>{ if(S) return; S=rig(mint,{start:'Start mining',off:'You need at least $20 of this coin in your wallet.'},new Pit($('#pit'))); S.addEventListener('sent',load) };
+const W=new World($('#pit')); const setup=()=>{ if(S) return; S=rig(mint,{start:'Start mining',off:'You need at least $20 of this coin in your wallet.'},W); S.addEventListener('sent',load) };
 async function load(){ try{ B=await sql('fm_board',{p_mint:mint}) }catch(e){ if(!B) $('#sum').textContent=say(e); return } skew=B.now-Date.now()/1000;
   const m=B.mine; $('#none').hidden=!!m; $('#live').hidden=!m; if(!m){ $('#sym').textContent='New mine.'; $('#face').textContent='?'; if(!busy){ $('#go').textContent='Open this mine'; $('#go').onclick=()=>$('#open').click(); $('#hint').textContent='Nobody has opened this one yet. Sign one message and it\'s open.' } return }
   setup(); const name=m.symbol?'$'+m.symbol:short(mint); $('#sym').textContent=name; $('#sym').style.fontSize=name.length>9?`min(${90/name.length}vw,16.5vh,150px)`:''; if($('#face').textContent==='?') $('#face').textContent=''; document.title=name+' mine on FOREMAN'; if(!$('#face').firstChild) $('#face').append(face(m));

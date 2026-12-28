@@ -19,12 +19,28 @@ def fin(o,m,par=None,bev=0,seg=3):
         w=o.modifiers.new('n','WEIGHTED_NORMAL'); w.keep_sharp=True
     if par: o.parent=par
     return o
+import bmesh
+MESH={}
+def put(key,make,m,loc,rot,par,bev,seg=3,smooth=True):
+    k=(key,id(m))
+    if k not in MESH:
+        bm=bmesh.new(); make(bm); me=bpy.data.meshes.new('m')
+        if bev:
+            ed=[e for e in bm.edges if len(e.link_faces)==2 and e.calc_face_angle(0)>.6]; bmesh.ops.bevel(bm,geom=ed,offset=bev,segments=seg,profile=.5,affect='EDGES',clamp_overlap=True)
+        bm.to_mesh(me); bm.free(); me.materials.append(m)
+        for q in me.polygons: q.use_smooth=True
+        MESH[k]=me
+    o=bpy.data.objects.new('o',MESH[k]); S.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; o.parent=par
+    if bev: w=o.modifiers.new('n','WEIGHTED_NORMAL')
+    return o
 def box(x,y,z,sx,sy,sz,m,par=None,bev=.04,rot=(0,0,0)):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=(x,y,z),rotation=rot); o=bpy.context.object; o.scale=(sx,sy,sz); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); return fin(o,m,par,bev)
-def cyl(x,y,z,r,h,m,par=None,rot=(0,0,0),bev=.03,v=64):
-    bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=h,location=(x,y,z),rotation=rot,vertices=v); return fin(bpy.context.object,m,par,bev)
-def sph(x,y,z,s,m,par=None,rot=(0,0,0)):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=1,location=(x,y,z),segments=64,ring_count=32,rotation=rot); o=bpy.context.object; o.scale=s; o.data.materials.append(m); bpy.ops.object.shade_smooth(); o.parent=par; return o
+    key=('b',round(sx,3),round(sy,3),round(sz,3),bev)
+    def mk(bm): bmesh.ops.create_cube(bm,size=1); bmesh.ops.scale(bm,vec=(sx,sy,sz),verts=bm.verts)
+    return put(key,mk,m,(x,y,z),rot,par,min(bev,min(sx,sy,sz)*.49))
+def cyl(x,y,z,r,h,m,par=None,rot=(0,0,0),bev=.03,v=48):
+    return put(('c',round(r,3),round(h,3),bev,v),lambda bm:bmesh.ops.create_cone(bm,cap_ends=True,segments=v,radius1=r,radius2=r,depth=h),m,(x,y,z),rot,par,bev)
+def sph(x,y,z,sc,m,par=None,rot=(0,0,0)):
+    o=put(('s',),lambda bm:bmesh.ops.create_uvsphere(bm,u_segments=48,v_segments=24,radius=1),m,(x,y,z),rot,par,0); o.scale=sc; return o
 def empty(x,y,z,rot=(0,0,0),s=1):
     e=bpy.data.objects.new('e',None); S.collection.objects.link(e); e.location=(x,y,z); e.rotation_euler=rot; e.scale=(s,s,s); return e
 def rr(cx,cy,hx,hy,r,n=8):
@@ -49,8 +65,9 @@ slab([[(-90,-30),(90,-30),(90,110),(-90,110)]],-(LV+1)*ST,-LV*ST,G,.05)
 def star(n,R,r,o=90): return [((R if i%2==0 else r)*math.cos(math.radians(o+180*i/n)),(R if i%2==0 else r)*math.sin(math.radians(o+180*i/n))) for i in range(2*n)]
 def circ(R,n=64,a0=0,a1=360): return [(R*math.cos(math.radians(a0+(a1-a0)*i/n)),R*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+(a1-a0<360))]
 sym={'none':[],'bolt':[[(.12,.95),(-.6,-.12),(-.08,-.12),(-.2,-.95),(.6,.18),(.08,.18)]],'star':[star(5,.95,.42)],'ring':[circ(.85),circ(.42)],'tri':[star(3,.95,.475)],'plus':[[(-.28,.85),(.28,.85),(.28,.28),(.85,.28),(.85,-.28),(.28,-.28),(.28,-.85),(-.28,-.85),(-.28,-.28),(-.85,-.28),(-.85,.28),(-.28,.28)]],'dia':[[(0,.95),(.68,0),(0,-.95),(-.68,0)]],'bars':[[(-.8,-.7),(-.35,-.7),(-.35,.1),(-.8,.1)],[(-.22,-.7),(.22,-.7),(.22,.5),(-.22,.5)],[(.35,-.7),(.8,-.7),(.8,.9),(.35,.9)]],'hat':[[(x*.74,y*.74-.12) for x,y in circ(1,40,0,180)],[(-1,-.42),(1,-.42),(1,-.2),(-1,-.2)]]}
+COINS=[]
 def coin(x,y,z,R,col,s,rz,ink,lift=0,name=None):
-    e=empty(x,y,z,(0,0,rz)); 
+    e=empty(x,y,z,(0,0,rz)); COINS.append((e,rz))
     if name: e.name=name
     m=mat(col,.28,.8); t=(math.pi/2,0,0); d=.3*R
     slab([circ(R,128)],-d/2,d/2,m,.07*R,e,(0,0,0),t).location=(0,0,0)
@@ -85,6 +102,7 @@ for i in range(700 if pits and MODE!='card' else 60 if pits else 0):
     for X,Y,Z in ((-1,-1,0),(1,-1,0),(1,1,0),(-1,1,0),(-.8,-.8,1),(.8,-.8,1),(.8,.8,1),(-.8,.8,1)): vs.append((px+(X*math.cos(r)-Y*math.sin(r))*z/2,py+(X*math.sin(r)+Y*math.cos(r))*w2/2,pz+Z*z))
     fs+=[tuple(n+k for k in f) for f in ((0,3,2,1),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7))]
 me=bpy.data.meshes.new('r'); me.from_pydata(vs,[],fs); me.materials.append(G); S.collection.objects.link(bpy.data.objects.new('r',me))
+FD=13.0
 def truck(x,y,rz,s=1,load=True,name=None):
     e=empty(x,y,0,(0,0,rz),s)
     if name: e.name=name
@@ -96,19 +114,25 @@ def truck(x,y,rz,s=1,load=True,name=None):
         for i in range(16): t=random.uniform(.24,.46); box(-.42+random.uniform(-.65,.6),random.uniform(-.42,.42),1.55+random.uniform(0,.24),t,t,t,G,e,.03,(random.random(),random.random(),random.random()))
     return e
 if MODE=='banner': truck(10.7,4.8,3.14,1.05); truck(18,-4.6,0,1.05); truck(5,14.3,0,1); truck(16,14.3,3.1,1)
-if MODE in('field','mine'):
+FILM='film' in A; LANES=[]
+if FILM and MODE!='pot':
+    for y,rz,off,sc in ((4.8,3.14159,1.0,1),(14.35,0,6,1),(24,3.14159,4,1)):
+        for k in range(-5,6): LANES.append((truck(0,y,rz,sc),off+k*FD,1 if rz==0 else -1))
+if MODE in('field','mine') and not FILM:
     truck(25,-4.5,3.1,1.05); truck(31,4.8,0,1); truck(-31,4.7,3.1,1); truck(33,14.2,3.1,1); truck(-33,14.3,0,1); truck(-5.4,-4.7,.0,1.05); truck(-14.5,-4.55,.05,1.05); truck(-10.7,4.8,3.14,1); truck(3.4,4.9,0,1); truck(15.5,4.7,3.1,1); truck(-2,14.3,0,1); truck(13,14.2,0,1); truck(-19,14.3,3.1,1); truck(22,14.4,0,1); truck(-8,24,0,1)
 # ---------- the foreman ----------
+ANIM={}; EYES=[]
 def foreman(x,y,s,rz):
     e=empty(x,y,0,(0,0,rz),s)
     for sx in (-.27,.27): box(sx,0,.42,.36,.42,.72,BLK,e,.1); box(sx,-.09,.1,.42,.62,.2,BLK,e,.08)
     box(0,0,1.28,1.12,.72,1.15,BLK,e,.2,(0,0,0)); box(0,-.02,1.3,1.17,.77,.17,WHT,e,.05); 
     for sx in (-.31,.31): box(sx,-.02,1.52,.15,.78,.6,WHT,e,.05)
-    box(0,0,2.38,1.2,1.02,.92,WHT,e,.26); box(0,-.47,2.33,.92,.16,.5,BLK,e,.09)
-    for sx in (-.2,.2): box(sx,-.565,2.35,.12,.04,.24,mat(BASE,.4,0,1.2),e,.03)
-    hy=mat(BASE,.3,.8); sph(0,.02,2.74,(.74,.72,.56),hy,e); c=cyl(0,-.08,2.76,.88,.09,hy,e,bev=.04); box(0,.02,3.22,.2,1.0,.2,hy,e,.08)
-    cyl(0,-.72,2.97,.2,.16,BLK,e,(math.pi/2-.2,0,0),.03); cyl(0,-.81,2.98,.145,.03,mat('#FFFFFF',.3,0,3),e,(math.pi/2-.2,0,0),.0)
-    box(-.72,-.02,1.32,.3,.34,.95,BLK,e,.13,(0,.14,0)); sph(-.8,-.04,.8,(.17,.17,.17),WHT,e)
+    hd=empty(0,0,0); hd.parent=e; ANIM.update(body=(e,rz),head=hd)
+    box(0,0,2.38,1.2,1.02,.92,WHT,hd,.26); box(0,-.47,2.33,.92,.16,.5,BLK,hd,.09)
+    for sx in (-.2,.2): EYES.append(box(sx,-.565,2.35,.12,.04,.24,mat(BASE,.4,0,1.2),hd,.03))
+    hy=mat(BASE,.3,.8); sph(0,.02,2.74,(.74,.72,.56),hy,hd); c=cyl(0,-.08,2.76,.88,.09,hy,hd,bev=.04); box(0,.02,3.22,.2,1.0,.2,hy,hd,.08)
+    cyl(0,-.72,2.97,.2,.16,BLK,hd,(math.pi/2-.2,0,0),.03); cyl(0,-.81,2.98,.145,.03,mat('#FFFFFF',.3,0,3),hd,(math.pi/2-.2,0,0),.0)
+    ar=empty(-.66,0,1.72); ar.parent=e; ANIM['arm']=ar; box(-.06,-.02,-.4,.3,.34,.95,BLK,ar,.13,(0,.14,0)); sph(-.14,-.04,-.92,(.17,.17,.17),WHT,ar)
     box(.72,-.2,1.42,.3,.32,.62,BLK,e,.13,(.7,-.1,0)); box(.66,-.62,1.32,.27,.62,.27,BLK,e,.11,(.25,0,.35)); sph(.52,-.88,1.42,(.16,.16,.16),WHT,e)
     box(.3,-.98,1.56,.62,.07,.8,WHT,e,.03,(-.35,0,.12)); box(.3,-1.02,1.93,.26,.07,.1,BLK,e,.02,(-.35,0,.12))
     for i in range(4): box(.3,-1.03+.03*i,1.75-.12*i,.42,.02,.045,GRY,e,.0,(-.35,0,.12))
@@ -139,7 +163,24 @@ if MODE in('mine','card'):
     print('FACE',[round(v*100,2) for v in (min(q.x for q in P),1-max(q.y for q in P),max(q.x for q in P)-min(q.x for q in P),max(q.y for q in P)-min(q.y for q in P))],flush=True)
 S.render.engine='CYCLES'; C=S.cycles; C.samples=SPP; C.use_adaptive_sampling=True; C.adaptive_threshold=.03; C.use_denoising=True; C.denoiser='OPENIMAGEDENOISE'; C.max_bounces=5; C.diffuse_bounces=3
 S.render.resolution_x=W; S.render.resolution_y=H; S.render.film_transparent=False; S.view_settings.view_transform='Standard'; S.render.image_settings.file_format='PNG'; S.render.threads_mode='AUTO'
-if 'spin' in A:
+
+if FILM:
+    n=int(A['film']); a0,a1=int(A.get('from',0)),int(A.get('to',n)); S.render.use_persistent_data=True; S.render.use_border=True; S.render.use_crop_to_border=True; x0,y0,x1,y1=map(float,A.get('crop','0,0,1,1').split(',')); S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,1-y1,1-y0
+    C.seed=3; S.render.image_settings.file_format='PNG'; S.render.image_settings.compression=15; import time
+    def sm(a,b,t): t=max(0,min(1,(t-a)/(b-a))); return t*t*(3-2*t)
+    for f in range(a0,a1):
+        t=f/n; T0=time.time()
+        for o,x,d in LANES: o.location.x=((x+d*FD*t+5.5*FD)%(11*FD))-5.5*FD
+        for k,(e,rz) in enumerate(COINS): e.rotation_euler.z=rz+(math.pi*t*(1 if k%2 else -1) if k%3 else .42*math.sin(math.tau*t+k))
+        if MODE=='pot':
+            for k,(e,rz) in enumerate(COINS):
+                if f==a0: Z0=globals().setdefault('Z0',{}); Z0[k]=e.location.z
+                e.location.z=Z0[k]+.2*math.sin(math.tau*t+k*2.1); e.rotation_euler.z=rz+.3*math.sin(math.tau*t+k*1.3)
+        b,rz=ANIM['body']; b.rotation_euler.z=rz+.06*math.sin(math.tau*t); hd=ANIM['head']; hd.rotation_euler=(.03*math.sin(math.tau*2*t),.05*math.sin(math.tau*t+1),.3*math.sin(math.tau*t)); up=sm(.28,.38,t)-sm(.72,.82,t); ANIM['arm'].rotation_euler=(0,up*(2.5+.32*math.sin(math.tau*6*t)),0)
+        bl=any(abs(t-c)<.013 for c in (.12,.55,.6))
+        for q in EYES: q.scale.z=.12 if bl else 1
+        S.render.filepath=f"{OUT}{f:03d}.png"; bpy.ops.render.render(write_still=True); print('FRAME',f,round(time.time()-T0,1),flush=True)
+elif 'spin' in A:
     n=int(A['spin']); x0,y0,x1,y1=map(float,A['crop'].split(',')); S.render.use_border=True; S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=x0,x1,1-y1,1-y0
     e=bpy.data.objects['maincoin']; r0=e.rotation_euler.z
     for i in range(n): e.rotation_euler.z=r0+math.pi*i/n; S.render.filepath=f'{OUT}{i:02d}.png'; bpy.ops.render.render(write_still=True)

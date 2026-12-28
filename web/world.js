@@ -1,11 +1,9 @@
-// The big coin in the pit turns while you mine. Frames are path-traced renders that match the picture behind them.
+// The pits never stand still. Mining makes the whole site work faster, and every real proof pops out of the big coin.
 export class World{
-  constructor(cv,src,n=20){ this.c=cv; this.g=cv.getContext('2d'); this.n=n; this.f=0; this.v=0; this.img=new Image(); this.img.onload=()=>{ this.w=this.img.width/n; cv.width=this.w; cv.height=this.img.height; this.ready=true; this.draw() }; this.img.src=src; this.calm=matchMedia('(prefers-reduced-motion:reduce)').matches }
-  draw(){ if(this.ready) this.g.drawImage(this.img,Math.floor(this.f)%this.n*this.w,0,this.w,this.c.height,0,0,this.w,this.c.height) }
-  dig(){} proof(){ const e=document.createElement('b'); e.className='plus'; e.textContent='+1 proof'; this.c.parentNode.append(e); setTimeout(()=>e.remove(),1300) }
-  run(v){ this.on=v; if(this.live||this.calm) return; this.live=true; let l=performance.now(); const k=t=>{ const d=Math.min(.05,(t-l)/1000); l=t; this.v+=((this.on?14:0)-this.v)*Math.min(1,d*2.5); const o=Math.floor(this.f); this.f+=this.v*d;
-    if(!this.on&&this.v<4){ if(Math.floor(this.f)%this.n===0||this.v<.05){ this.f=0; this.v=0; this.live=false; return this.draw() } this.v=Math.max(this.v,4) } if(Math.floor(this.f)!==o) this.draw(); requestAnimationFrame(k) }; requestAnimationFrame(k) }
+  constructor(p){ this.p=p; this.v=p.querySelector('video'); this.calm=matchMedia('(prefers-reduced-motion:reduce)'); const v=this.v; if(!v) return;
+    const small=matchMedia('(max-width:820px)'); const src=()=>{ const s=small.matches?v.dataset.m:v.dataset.d; if(v.getAttribute('src')!==s){ v.src=s; this.go() } }; src(); small.onchange=src; this.calm.onchange=()=>this.go();
+    this.seen=true; new IntersectionObserver(e=>{ this.seen=e[0].isIntersecting; this.go() }).observe(p); document.addEventListener('visibilitychange',()=>this.go()); addEventListener('pointerdown',()=>this.go(),{once:true}) }
+  go(){ const v=this.v; if(this.calm.matches||!this.seen||document.hidden) return v.pause(); v.play()?.catch(()=>{}) }
+  run(on){ this.on=on; const v=this.v; if(!v) return; clearInterval(this.t); const to=on?2.2:1; this.t=setInterval(()=>{ const d=to-v.playbackRate; if(Math.abs(d)<.06){ v.playbackRate=v.defaultPlaybackRate=to; clearInterval(this.t) } else v.playbackRate=v.defaultPlaybackRate=v.playbackRate+Math.sign(d)*.06 },60) }
+  dig(){} proof(){ const e=document.createElement('b'); e.className='plus'; e.textContent='+1 proof'; this.p.append(e); setTimeout(()=>e.remove(),1300) }
 }
-
-// A coin's own mine: the coin face is the token's picture, hung on the crane.
-export class Pit{ constructor(p){ this.p=p } dig(){} run(v){ this.on=v } proof(){ const e=document.createElement('b'); e.className='plus'; e.textContent='+1 proof'; this.p.append(e); setTimeout(()=>e.remove(),1300) } }
