@@ -20,7 +20,7 @@ Browser mining is back, but every project digs one mine for one coin.
 
 FOREMAN opens one under any coin. Paste a CA, and its holders mine it in the browser for a share of a pot the dev fills with creator fees.
 
-Open a mine: [länk]
+Open a mine: foremanmines.fun
 
 → Works on coins that already launched
 → You need $20 of the coin to dig. Your wallet is checked at the start and the end of each round, so selling halfway costs you the round
@@ -45,7 +45,7 @@ CA: [CA]
 
 $FOREMAN puts a browser mine under any Solana coin. Holders dig, devs fill the pot.
 
-Try a practice shift, no wallet needed: [länk]
+Try a practice shift, no wallet needed: foremanmines.fun
 ```
 
 ## Efter 2 (579 tecken)
@@ -60,7 +60,7 @@ That's the rule every mine on FOREMAN runs on. A round is ten minutes. The whist
 
 The miner starts at 10% of your processor. There's a slider if you want more and a stop button that stops it right away.
 
-Open the mine for a coin you hold: [länk]
+Open the mine for a coin you hold: foremanmines.fun
 ```
 
 ## Efter 3 (390 tecken)

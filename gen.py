@@ -2,7 +2,7 @@ import re
 HAT='<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#17130A"/><path fill="#FFCA20" d="M14 39a18 18 0 0 1 36 0zM8 41h48v6H8z"/><circle cx="32" cy="31" r="6.5" fill="#17130A"/><circle cx="32" cy="31" r="3.8" fill="#fff"/></svg>'
 D="Paste any Solana coin and it gets its own browser mine. Holders mine it and share a pot the dev fills with creator fees."
 def page(t,main,js): return f'''<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{t}</title><meta name="description" content="{D}"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#FFCA20">
-<meta property="og:title" content="{t}"><meta property="og:description" content="{D}"><meta property="og:image" content="https://foreman-rho-nine.vercel.app/og.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="{t}"><meta property="og:description" content="{D}"><meta property="og:image" content="https://foremanmines.fun/og.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg"><link rel="preload" href="/fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"></head><body>
 {main}
 <footer><div><a class="logo" href="/">{HAT}FOREMAN</a><a href="/#mines">Mines</a><a href="/#devs">For devs</a><a href="/#how">How it works</a><a data-x hidden>X</a><button class="lnk" data-ca hidden></button></div><p>Mining uses your processor and electricity. A coin can lose all its value and a pot can be empty. Nothing here is financial advice.</p></footer>
