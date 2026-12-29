@@ -14,7 +14,7 @@ A browser mine for any Solana coin.
 · Sell mid-round, lose the round
 ```
 
-## Launch (650 tecken)
+## Launch (657 tecken)
 ```text
 Browser mining is back, but every project digs one mine for one coin.
 
@@ -27,7 +27,7 @@ Open a mine: [länk]
 → There's a limit per wallet, so one big rig can't clear out the mine
 → Hold $FOREMAN and that limit doubles, in every mine
 
-Mining, checks and leaderboards work today. Automatic payouts are next.
+Mining, wallet checks and leaderboards work today. Automatic payouts are next.
 
 Every coin gets a mine.
 ```
