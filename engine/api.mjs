@@ -68,3 +68,6 @@ export const heliusRpc=(url,f=fetch)=>async(method,params)=>{ const r=await f(ur
   if(!r.ok) throw new Error('rpc '+r.status); const j=await r.json(); if(j.error) throw new Error('rpc '+j.error.code); return j.result };
 export const dexPrice=(f=fetch)=>async mint=>{ const r=await f('https://api.dexscreener.com/tokens/v1/solana/'+mint,{signal:AbortSignal.timeout(8000)}); if(!r.ok) throw new Error('price');
   const p=(await r.json()).filter(x=>x.baseToken?.address===mint&&+x.priceUsd>0).sort((a,b)=>(b.liquidity?.usd||0)-(a.liquidity?.usd||0))[0]; return p?+p.priceUsd:null };
+// Coins still on a bonding curve (Raydium LaunchLab) are mostly missing on DexScreener. Jupiter prices those.
+export const jupPrice=(f=fetch)=>async mint=>{ const r=await f('https://lite-api.jup.ag/price/v3?ids='+mint,{signal:AbortSignal.timeout(8000)}); if(!r.ok) throw new Error('price'); const p=+(await r.json())?.[mint]?.usdPrice; return p>0?p:null };
+export const firstPrice=(...src)=>async mint=>{ for(const s of src){ const p=await s(mint).catch(()=>null); if(p>0) return p } return null };
